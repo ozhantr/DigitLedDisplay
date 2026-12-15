@@ -6,15 +6,6 @@
 
 Drive a single MAX7219 or MAX7221 seven-segment display from Arduino. Show a counter, a signed temperature or a decimal reading on up to eight digits.
 
-[Quick start](#quick-start) · [Wiring](#wiring) · [API](#api) · [Examples](#examples) · [Board coverage](#board-coverage)
-
-## Features
-
-- Print signed integers and rounded decimals with a selectable starting position.
-- Use three digital outputs or the board’s default hardware SPI bus.
-- Adjust brightness, blank the display or write custom segment patterns.
-- Keep the previous reading when a new number cannot fit.
-
 ## Installation
 
 This guide follows `master`. The latest Git tag and the version in Arduino Library Manager can differ. The 1.1.x versions predate signed output, `printFloat()` and the hardware SPI constructor.
@@ -40,6 +31,23 @@ void setup() {
 void loop() {}
 ```
 
+## Optional Hardware SPI
+
+To use hardware SPI on an Uno or Mega, replace the display declaration in the quick start with this line.
+
+```cpp
+DigitLedDisplay display(10);  // CS
+```
+
+Connect CS to D10, DIN to MOSI and CLK to SCK. See the [wiring diagrams](#wiring) for the pin numbers. The rest of the sketch stays the same.
+
+## Features
+
+- Print signed integers and rounded decimals with a selectable starting position.
+- Use three digital outputs or the board’s default hardware SPI bus.
+- Adjust brightness, blank the display or write custom segment patterns.
+- Keep the previous reading when a new number cannot fit.
+
 ## Wiring
 
 Connect module GND to board GND and VCC to a supply rated for the module. Check logic-level compatibility before connecting a 3.3 V board. Use the module’s input connector.
@@ -57,7 +65,7 @@ flowchart LR
 
 ### Hardware SPI
 
-Replace the declaration in the quick start with `DigitLedDisplay display(10);`. Only CS is configurable. Connect DIN and CLK to the board’s default SPI pins. MISO is unused.
+Only CS is configurable. Connect DIN and CLK to the board’s default SPI pins. MISO is unused.
 
 ```mermaid
 flowchart LR
@@ -98,7 +106,7 @@ Only the occupied digits change. Clear the display before replacing a longer rea
 
 See the [software demo](examples/Digit7SegmentDemo/Digit7SegmentDemo.ino) and the [hardware SPI demo](examples/HardwareSPI/HardwareSPI.ino).
 
-## API
+## API Reference
 
 | Constructor or method | Behavior |
 | --- | --- |
@@ -115,7 +123,7 @@ See the [software demo](examples/Digit7SegmentDemo/Digit7SegmentDemo.ino) and th
 
 **Precision.** Decimal output rounds the stored float, with ties away from zero. Values below one include a leading zero. Non-finite values and precision above seven leave the display unchanged. A float has about seven significant decimal digits. Use `printDigit()` for exact eight-digit integers.
 
-## Board coverage
+## Supported Boards
 
 [GitHub Actions](.github/workflows/display.yml) compiles both example sketches for these targets. Compilation checks do not verify physical wiring or display timing.
 
