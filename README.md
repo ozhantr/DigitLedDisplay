@@ -9,7 +9,7 @@ Drive a single MAX7219 or MAX7221 seven-segment display from Arduino. Show a cou
 ## Installation
 
 1. Open **Library Manager** in the Arduino IDE.
-2. Search for **DigitLedDisplay** by Ozhan Duran.
+2. Search for **DigitLedDisplay**.
 3. Select **Install**. Choose **1.2.0 or later** for signed numbers, decimal output and hardware SPI.
 
 If Library Manager only lists older versions, download the [master ZIP](https://github.com/ozhantr/DigitLedDisplay/archive/refs/heads/master.zip) and select **Sketch → Include Library → Add .ZIP Library…**.
@@ -140,6 +140,8 @@ See the [software demo](examples/Digit7SegmentDemo/Digit7SegmentDemo.ino) and th
 Run `sh tests/run.sh` with a C++17 compiler to check register output and SPI transactions without a board. See the [test guide](tests/README.md).
 
 ## Contributors
+
+Maintained by [@ozhantr](https://github.com/ozhantr).
 
 Thanks to [all contributors](https://github.com/ozhantr/DigitLedDisplay/graphs/contributors), including [Hermann-SW](https://github.com/ozhantr/DigitLedDisplay/pull/10) for proposing signed output, [MacGoever](https://github.com/ozhantr/DigitLedDisplay/pull/18) for decimal rendering and [ericfont](https://github.com/ozhantr/DigitLedDisplay/pull/13) for hardware SPI.
 
