@@ -18,6 +18,7 @@ setDigitLimit	KEYWORD2
 on	KEYWORD2
 off	KEYWORD2
 printDigit	KEYWORD2
+printFloat	KEYWORD2
 write	KEYWORD2
 
 #######################################
