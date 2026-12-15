@@ -22,6 +22,7 @@ jobs:
         with:
           persist-credentials: false
       - run: sh tests/run.sh
+      - run: python3 .github/test_release.py
 
   compile:
     name: Compile ${{ matrix.board }}
@@ -67,3 +68,20 @@ jobs:
         run: |
           arduino-cli compile --fqbn "${{ matrix.fqbn }}" --library "$PWD" examples/Digit7SegmentDemo
           arduino-cli compile --fqbn "${{ matrix.fqbn }}" --library "$PWD" examples/HardwareSPI
+
+  release:
+    name: Publish Arduino release
+    needs: [host, compile]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Publish tested version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/release.py --publish
