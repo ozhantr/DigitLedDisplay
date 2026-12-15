@@ -1,3 +1,4 @@
+#include <SPI.h>
 #include <math.h>
 #include <stdint.h>
 #include "DigitLedDisplay.h"
@@ -14,12 +15,19 @@ DigitLedDisplay::DigitLedDisplay(int dinPin, int csPin, int clkPin) {
 	CS_PIN = csPin;
 	CLK_PIN = clkPin;
 	_digitLimit = 8;
+	hardwareSPI = false;
+	spiReady = false;
 	
 	pinMode(DIN_PIN, OUTPUT);
 	pinMode(CS_PIN, OUTPUT);
 	pinMode(CLK_PIN, OUTPUT);
 	digitalWrite(CS_PIN, HIGH);
 }
+
+// Hardware pins belong to the default SPI bus. Defer I/O until setup().
+DigitLedDisplay::DigitLedDisplay(int csPin)
+	: DIN_PIN(0), CS_PIN(csPin), CLK_PIN(0), _digitLimit(8),
+	  hardwareSPI(true), spiReady(false) {}
 
 void DigitLedDisplay::setBright(int brightness) {
     if (brightness>=0 && brightness<16)	
@@ -61,6 +69,21 @@ byte DigitLedDisplay::table(int val) {
 }
 
 void DigitLedDisplay::write(volatile byte address, volatile byte data) {
+	if (hardwareSPI) {
+		if (!spiReady) {
+			pinMode(CS_PIN, OUTPUT);
+			digitalWrite(CS_PIN, HIGH);
+			SPI.begin();
+			spiReady = true;
+		}
+		SPI.beginTransaction(SPISettings(10000000, MSBFIRST, SPI_MODE0));
+		digitalWrite(CS_PIN, LOW);
+		SPI.transfer16((static_cast<uint16_t>(address) << 8) | data);
+		digitalWrite(CS_PIN, HIGH);
+		SPI.endTransaction();
+		return;
+	}
+
 	digitalWrite(CS_PIN, LOW);
 	shiftOut(DIN_PIN, CLK_PIN, MSBFIRST, address);
 	shiftOut(DIN_PIN, CLK_PIN, MSBFIRST, data);

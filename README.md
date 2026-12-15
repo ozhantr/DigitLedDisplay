@@ -9,6 +9,25 @@ Install
 Or you can copy DigitLedDisplay library to -> arduino\libraries\
 
 -------
+### Optional hardware SPI
+
+Use the three-pin constructor for software output on arbitrary pins.
+For the default hardware SPI bus, connect DIN to MOSI (COPI), CLK to SCK
+and CS to a free output pin. MISO is unused. Check the pinout of your board.
+
+```cpp
+DigitLedDisplay display(10); // CS on pin 10, Uno or Mega
+
+void setup() {
+  display.setDigitLimit(8);
+  display.printDigit(1234);
+}
+```
+
+The first write initializes SPI. Call display methods from `setup()` or
+later. Each write uses a separate mode 0, MSB-first transaction requesting
+10 MHz. See the [hardware example](examples/HardwareSPI/HardwareSPI.ino).
+
 ### Signed integers
 
 Call `setDigitLimit(8)` to configure an eight-digit display. The minus sign

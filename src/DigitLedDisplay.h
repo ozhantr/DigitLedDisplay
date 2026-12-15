@@ -24,10 +24,13 @@ class DigitLedDisplay
 		int CS_PIN;
 		int CLK_PIN;
 		int _digitLimit;
+		bool hardwareSPI;
+		bool spiReady;
 		byte table(int val);
 		void printMagnitude(unsigned long magnitude, bool negative, byte places, byte startDigit);
 	public:
 		DigitLedDisplay(int dinPin, int csPin, int clkPin);
+		explicit DigitLedDisplay(int csPin);
 		void setBright(int brightness);
 		void setDigitLimit(int limit);
 		void printDigit(long number, byte startDigit = 0);

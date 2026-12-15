@@ -1,3 +1,4 @@
+#include <SPI.h>
 #include <cmath>
 #include <climits>
 #include "DigitLedDisplay.h"
@@ -17,6 +18,9 @@ static std::set<int> outputs;
 static Bytes bytes;
 static int level;
 static int count;
+static bool transaction;
+static int begins;
+SPIClass SPI;
 static std::string scenario;
 
 [[noreturn]] static void fail(const std::string& reason) {
@@ -50,6 +54,7 @@ void digitalWrite(int pin, int value) {
 
 void shiftOut(int dataPin, int clockPin, int order, byte value) {
     check("chip select during transfer", LOW, level);
+    if (transaction) fail("unexpected software transfer");
     check("data pin", pins.data, dataPin);
     check("clock pin", pins.clock, clockPin);
     check("bit order", MSBFIRST, order);
@@ -225,6 +230,54 @@ static void testFloat() {
     expect({3, 0xb0, 2, 126, 1, 126});
 }
 
+void SPIClass::begin() {
+    check("CS output", 1, outputs.count(pins.select));
+    check("CS idle", HIGH, level);
+    ++begins;
+}
+
+void SPIClass::beginTransaction(SPISettings settings) {
+    check("SPI initialized", 1, begins);
+    check("nested transaction", false, transaction);
+    check("clock", 10000000, settings.clock);
+    check("bit order", MSBFIRST, settings.order);
+    check("mode", SPI_MODE0, settings.mode);
+    check("CS before transaction", HIGH, level);
+    transaction = true;
+}
+
+void SPIClass::transfer16(uint16_t word) {
+    check("transaction", true, transaction);
+    check("CS during SPI", LOW, level);
+    count += 2;
+    bytes.push_back(word >> 8);
+    bytes.push_back(word & 255);
+}
+
+void SPIClass::endTransaction() {
+    check("transaction active", true, transaction);
+    check("CS after SPI", HIGH, level);
+    transaction = false;
+}
+
+static void testHardwareSPI() {
+    scenario = "hardware SPI";
+    pins = {-1, 10, -1};
+    outputs.clear();
+    level = -1;
+    DigitLedDisplay display(10);
+    check("deferred SPI", 0, begins);
+    check("deferred pin setup", 0, outputs.size());
+    configure(display, 8);
+    check("only CS configured", 1, outputs.size());
+    display.printFloat(-12.5f, 1);
+    expect({4, 1, 3, 0x30, 2, 0xed, 1, 0x5b});
+    display.write(0x81, 0xa5);
+    expect({0x81, 0xa5});
+    check("SPI initialized once", 1, begins);
+    check("transaction ended", false, transaction);
+}
+
 static void testPower() {
     auto display = setupDisplay("power");
     display.off();
@@ -242,5 +295,6 @@ int main() {
     testSignedAndBounds();
     testFloat();
     testPower();
+    testHardwareSPI();
     std::cout << "Display tests passed\n";
 }
