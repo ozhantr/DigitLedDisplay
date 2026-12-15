@@ -1,3 +1,5 @@
+#include <math.h>
+#include <stdint.h>
 #include "DigitLedDisplay.h"
 
 #define DECODEMODE_ADDR 9
@@ -52,10 +54,10 @@ void DigitLedDisplay::clear() {
   }
 }
 
-void DigitLedDisplay::table(byte address, int val) {
+byte DigitLedDisplay::table(int val) {
 	byte tableValue;
 	tableValue = pgm_read_byte_near(charTable + val);
-	write(address, tableValue);
+	return tableValue;
 }
 
 void DigitLedDisplay::write(volatile byte address, volatile byte data) {
@@ -73,6 +75,31 @@ void DigitLedDisplay::printDigit(long number, byte startDigit) {
 	unsigned long magnitude = static_cast<unsigned long>(number);
 	if (negative) magnitude = 0UL - magnitude;
 
+	printMagnitude(magnitude, negative, 0, startDigit);
+}
+
+void DigitLedDisplay::printFloat(float number, byte decimalPlaces, byte startDigit) {
+	if (decimalPlaces > 7 || startDigit >= 8 || startDigit >= _digitLimit) return;
+	if (!(number > -100000000.0f && number < 100000000.0f)) return; // Also rejects NaN.
+
+	// Scale the binary significand exactly, even on AVR where double is float.
+	// 24 bits times 10^7 fits in 48 bits. Round once, ties away from zero.
+	int exponent = 0;
+	const float fraction = frexp(fabs(number), &exponent);
+	uint64_t scaled = static_cast<uint32_t>(fraction * 16777216.0f);
+	for (byte i = 0; i < decimalPlaces; ++i) scaled *= 10;
+
+	const int shift = 24 - exponent;
+	if (shift >= 64) scaled = 0;
+	else if (shift > 0) scaled = (scaled + (uint64_t(1) << (shift - 1))) >> shift;
+	else scaled <<= -shift;
+
+	if (scaled > 99999999UL) return;
+	printMagnitude(static_cast<unsigned long>(scaled), number < 0 && scaled != 0,
+	               decimalPlaces, startDigit);
+}
+
+void DigitLedDisplay::printMagnitude(unsigned long magnitude, bool negative, byte places, byte startDigit) {
 	// Check the complete value before writing any display registers.
 	byte digits[8];
 	byte count = 0;
@@ -80,14 +107,19 @@ void DigitLedDisplay::printDigit(long number, byte startDigit) {
 		if (count == sizeof(digits)) return;
 		digits[count++] = magnitude % 10;
 		magnitude /= 10;
-	} while (magnitude);
+	} while (magnitude || count <= places);
 
 	const int leftmost = startDigit + count + (negative ? 1 : 0);
 	if (leftmost > _digitLimit || leftmost > 8) return;
 
 	if (negative) write(leftmost, 0x01); // Middle segment
-	while (count > 0) {
-		--count;
-		table(startDigit + count + 1, digits[count]);
+	const int figureLength = count;
+	const int dotpos = figureLength - places;
+	for (int i = 0; i < figureLength; ++i) {
+		byte tableValue = table(digits[figureLength - i - 1]);
+		if (i + 1 == dotpos && places > 0) {
+			tableValue |= 0x80;
+		}
+		write(figureLength - i + startDigit, tableValue);
 	}
 }

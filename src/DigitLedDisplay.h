@@ -24,12 +24,14 @@ class DigitLedDisplay
 		int CS_PIN;
 		int CLK_PIN;
 		int _digitLimit;
-		void table(byte address, int val);	
+		byte table(int val);
+		void printMagnitude(unsigned long magnitude, bool negative, byte places, byte startDigit);
 	public:
 		DigitLedDisplay(int dinPin, int csPin, int clkPin);
 		void setBright(int brightness);
 		void setDigitLimit(int limit);
 		void printDigit(long number, byte startDigit = 0);
+		void printFloat(float number, byte decimalPlaces = 2, byte startDigit = 0);
 		void write(byte address, byte data);
 		void clear();
 		void on();

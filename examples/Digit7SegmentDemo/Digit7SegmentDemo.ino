@@ -30,6 +30,14 @@ void loop() {
   delay(500);
   ld.clear();
 
+  ld.printFloat(-12.50f, 2);
+  delay(500);
+  ld.clear();
+
+  ld.printFloat(123.3333f, 4);
+  delay(500);
+  ld.clear();
+
   ld.printDigit(22222222);
   delay(500);
   ld.clear();

@@ -23,6 +23,23 @@ If the number, sign and offset do not fit, `printDigit()` leaves the display
 unchanged. It only updates the digits it uses, so call `clear()` before
 replacing a longer value with a shorter one.
 
+### Decimal numbers
+
+`printFloat(number, decimalPlaces = 2, startDigit = 0)` rounds the stored
+float to 0–7 decimal places. Ties round away from zero. The point shares
+a digit, and values below one include a leading zero.
+
+```cpp
+digitLedDisplay.clear();
+digitLedDisplay.printFloat(-12.5f);       // -12.50
+digitLedDisplay.clear();
+digitLedDisplay.printFloat(0.125f, 3, 1); // 0.125, shifted left one digit
+```
+
+Non-finite values, invalid precision and results that do not fit leave
+the display unchanged. A float has about seven significant decimal digits.
+For exact integer output, use `printDigit()`.
+
 *Start From Digit: Default Value Zero*\
 `digitLedDisplay.printDigit(1234);`\
 ![digidled0](https://cloud.githubusercontent.com/assets/3593584/26308379/a9b9fd84-3f01-11e7-924b-f0f810f4d22a.jpg)

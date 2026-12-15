@@ -1,3 +1,4 @@
+#include <cmath>
 #include <climits>
 #include "DigitLedDisplay.h"
 #include <iostream>
@@ -185,6 +186,45 @@ static void testSignedAndBounds() {
     expect({});
 }
 
+static void testFloat() {
+    auto display = setupDisplay("decimal placement and sign");
+    configure(display, 8);
+    display.printFloat(-12.5f);
+    expect({5, 1, 4, 0x30, 3, 0xed, 2, 0x5b, 1, 0x7e});
+    display.printFloat(0.125f, 3, 1);
+    expect({5, 0xfe, 4, 0x30, 3, 0x6d, 2, 0x5b});
+    display.printFloat(0, 7);
+    expect({8, 0xfe, 7, 126, 6, 126, 5, 126, 4, 126, 3, 126, 2, 126, 1, 126});
+
+    scenario = "rounding and carry";
+    display.printFloat(9.999f);
+    expect({4, 0x30, 3, 0xfe, 2, 0x7e, 1, 0x7e});
+    display.printFloat(-1.25f, 1);
+    expect({3, 1, 2, 0xb0, 1, 0x79});
+    display.printFloat(2.5f, 0);
+    expect({1, 0x79});
+    display.printFloat(-0.001f);
+    expect({3, 0xfe, 2, 126, 1, 126});
+    display.printFloat(655555.32f);
+    expect({8, 95, 7, 91, 6, 91, 5, 91, 4, 91, 3, 219, 2, 121, 1, 48});
+
+    scenario = "reject invalid and oversized decimal output";
+    for (float value : {NAN, INFINITY, -INFINITY, 100000000.0f, -999999.0f}) {
+        display.printFloat(value);
+        expect({});
+    }
+    display.printFloat(0, 8);
+    display.printFloat(1, 2, 255);
+    expect({});
+    configure(display, 3);
+    display.printFloat(9.999f);
+    display.printFloat(-1.0f);
+    display.printFloat(1.0f, 2, 1);
+    expect({});
+    display.printFloat(1.0f);
+    expect({3, 0xb0, 2, 126, 1, 126});
+}
+
 static void testPower() {
     auto display = setupDisplay("power");
     display.off();
@@ -200,6 +240,7 @@ int main() {
     testPrintDigit();
     testOffset();
     testSignedAndBounds();
+    testFloat();
     testPower();
     std::cout << "Display tests passed\n";
 }
