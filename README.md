@@ -1,91 +1,137 @@
-DigitLedDisplay
-==========
-DigitLedDisplay is an [Arduino](http://arduino.cc) library for MAX7219 and MAX7221 8 bit 7-segment digital LED display module drivers.
+# DigitLedDisplay
 
-Install
--------
-[Arduino library install guide](https://www.arduino.cc/en/Guide/Libraries)
+[![Display tests](https://github.com/ozhantr/DigitLedDisplay/actions/workflows/display.yml/badge.svg?branch=master)](https://github.com/ozhantr/DigitLedDisplay/actions/workflows/display.yml)
+[![Latest Git tag](https://img.shields.io/github/v/tag/ozhantr/DigitLedDisplay?label=latest%20tag)](https://github.com/ozhantr/DigitLedDisplay/tags)
+[![License](https://img.shields.io/badge/license-LGPL--2.1--or--later-blue)](LICENSE)
 
-Or you can copy DigitLedDisplay library to -> arduino\libraries\
+Drive a single MAX7219 or MAX7221 seven-segment display from Arduino. Show a counter, a signed temperature or a decimal reading on up to eight digits.
 
--------
-### Optional hardware SPI
+[Quick start](#quick-start) · [Wiring](#wiring) · [API](#api) · [Examples](#examples) · [Board coverage](#board-coverage)
 
-Use the three-pin constructor for software output on arbitrary pins.
-For the default hardware SPI bus, connect DIN to MOSI (COPI), CLK to SCK
-and CS to a free output pin. MISO is unused. Check the pinout of your board.
+## Features
+
+- Print signed integers and rounded decimals with a selectable starting position.
+- Use three digital outputs or the board’s default hardware SPI bus.
+- Adjust brightness, blank the display or write custom segment patterns.
+- Keep the previous reading when a new number cannot fit.
+
+## Installation
+
+This guide follows `master`. The latest Git tag and the version in Arduino Library Manager can differ. The 1.1.x versions predate signed output, `printFloat()` and the hardware SPI constructor.
+
+- **For all features below**, download the [master ZIP](https://github.com/ozhantr/DigitLedDisplay/archive/refs/heads/master.zip). In Arduino IDE, choose **Sketch → Include Library → Add .ZIP Library…** and select the archive.
+- **For the indexed version**, search for **DigitLedDisplay** in Library Manager and select **Install**.
+
+## Quick start
+
+Connect DIN to pin 7, CS to pin 6 and CLK to pin 5 on an Arduino Uno. See [wiring](#wiring) for power and hardware SPI connections.
 
 ```cpp
-DigitLedDisplay display(10); // CS on pin 10, Uno or Mega
+#include <DigitLedDisplay.h>
+
+DigitLedDisplay display(7, 6, 5);  // DIN, CS, CLK
 
 void setup() {
   display.setDigitLimit(8);
+  display.setBright(5);
   display.printDigit(1234);
 }
+
+void loop() {}
 ```
 
-The first write initializes SPI. Call display methods from `setup()` or
-later. Each write uses a separate mode 0, MSB-first transaction requesting
-10 MHz. See the [hardware example](examples/HardwareSPI/HardwareSPI.ino).
+## Wiring
 
-### Signed integers
+Connect module GND to board GND and VCC to a supply rated for the module. Check logic-level compatibility before connecting a 3.3 V board. Use the module’s input connector.
 
-Call `setDigitLimit(8)` to configure an eight-digit display. The minus sign
-uses one digit. The optional offset counts from the right, starting at zero.
+### Software output
+
+The three-pin constructor uses `shiftOut()`. Choose any three suitable digital outputs and pass them in DIN, CS, CLK order.
+
+```mermaid
+flowchart LR
+    A[Arduino Uno] -->|D7| D[DIN]
+    A -->|D6| C[CS / LOAD]
+    A -->|D5| K[CLK]
+```
+
+### Hardware SPI
+
+Replace the declaration in the quick start with `DigitLedDisplay display(10);`. Only CS is configurable. Connect DIN and CLK to the board’s default SPI pins. MISO is unused.
+
+```mermaid
+flowchart LR
+    A[Arduino Uno] -->|D11 MOSI| D[DIN]
+    A -->|D10| C[CS / LOAD]
+    A -->|D13 SCK| K[CLK]
+```
+
+| Hardware SPI signal | Uno R3 | Mega 2560 |
+| --- | --- | --- |
+| DIN (MOSI / COPI) | D11 | D51 |
+| CS / LOAD (example) | D10 | D10 |
+| CLK (SCK) | D13 | D52 |
+
+Call display methods from `setup()` or later. The first hardware write initializes SPI. Each register write requests a 10 MHz, mode 0, MSB-first transaction. The actual clock depends on the board.
+
+## Examples
+
+### Position a number
+
+`startDigit` counts from the right, starting at zero. On a cleared eight-digit display, an offset of four moves the same number to the left half.
+
+| `display.printDigit(1234);` | `display.printDigit(1234, 4);` |
+| --- | --- |
+| ![1234 on the right four digits](https://cloud.githubusercontent.com/assets/3593584/26308379/a9b9fd84-3f01-11e7-924b-f0f810f4d22a.jpg) | ![1234 on the left four digits](https://cloud.githubusercontent.com/assets/3593584/26308387/b0f90c7a-3f01-11e7-93a0-2834827b2145.jpg) |
+
+### Show two readings
+
+Place these lines in `setup()` after configuring eight digits. Each reading occupies four digits. The decimal point shares a digit.
 
 ```cpp
-digitLedDisplay.clear();
-digitLedDisplay.printDigit(-125, 2); // Leave the two rightmost digits blank
+display.clear();
+display.printDigit(-125, 4);   // Left half
+display.printFloat(3.125f, 3); // Right half
 ```
 
-If the number, sign and offset do not fit, `printDigit()` leaves the display
-unchanged. It only updates the digits it uses, so call `clear()` before
-replacing a longer value with a shorter one.
+Only the occupied digits change. Clear the display before replacing a longer reading with a shorter one to avoid leftover digits. If the number, sign and offset do not fit, the print call leaves the display unchanged.
 
-### Decimal numbers
+See the [software demo](examples/Digit7SegmentDemo/Digit7SegmentDemo.ino) and the [hardware SPI demo](examples/HardwareSPI/HardwareSPI.ino).
 
-`printFloat(number, decimalPlaces = 2, startDigit = 0)` rounds the stored
-float to 0–7 decimal places. Ties round away from zero. The point shares
-a digit, and values below one include a leading zero.
+## API
 
-```cpp
-digitLedDisplay.clear();
-digitLedDisplay.printFloat(-12.5f);       // -12.50
-digitLedDisplay.clear();
-digitLedDisplay.printFloat(0.125f, 3, 1); // 0.125, shifted left one digit
-```
+| Constructor or method | Behavior |
+| --- | --- |
+| `DigitLedDisplay(dinPin, csPin, clkPin)` | Use software output on the given pins. |
+| `DigitLedDisplay(csPin)` | Use the default hardware SPI bus. |
+| `setDigitLimit(limit)` | Configure 1–8 active digits, clear them and turn on the display. Call this first. |
+| `setBright(brightness)` | Set intensity from 0 to 15. Other values are ignored. |
+| `printDigit(number, startDigit = 0)` | Print a signed `long`. The minus sign occupies one digit. |
+| `printFloat(number, decimalPlaces = 2, startDigit = 0)` | Print a `float` with 0–7 decimal places, including trailing zeros. |
+| `clear()` | Blank all active digits. |
+| `off()` | Enter shutdown mode without clearing the digits. |
+| `on()` | Resume display output. |
+| `write(address, data)` | Write one raw register byte. Digit addresses are 1–8. For example, `display.write(1, 0x01);` shows a minus sign on the rightmost digit. |
 
-Non-finite values, invalid precision and results that do not fit leave
-the display unchanged. A float has about seven significant decimal digits.
-For exact integer output, use `printDigit()`.
+**Precision.** Decimal output rounds the stored float, with ties away from zero. Values below one include a leading zero. Non-finite values and precision above seven leave the display unchanged. A float has about seven significant decimal digits. Use `printDigit()` for exact eight-digit integers.
 
-*Start From Digit: Default Value Zero*\
-`digitLedDisplay.printDigit(1234);`\
-![digidled0](https://cloud.githubusercontent.com/assets/3593584/26308379/a9b9fd84-3f01-11e7-924b-f0f810f4d22a.jpg)
+## Board coverage
 
-*Start From Digit 4*\
-`digitLedDisplay.printDigit(1234, 4);`\
-![digidled4](https://cloud.githubusercontent.com/assets/3593584/26308387/b0f90c7a-3f01-11e7-93a0-2834827b2145.jpg)
+[GitHub Actions](.github/workflows/display.yml) compiles both example sketches for these targets. Compilation checks do not verify physical wiring or display timing.
 
-## Quickstart
+| Board | Arduino CLI target |
+| --- | --- |
+| Arduino Uno R3 | `arduino:avr:uno` |
+| Arduino Mega 2560 | `arduino:avr:mega` |
+| Generic ESP8266 | `esp8266:esp8266:generic` |
+| ESP32 Dev Module | `esp32:esp32:esp32` |
 
-```c
-#include <DigitLedDisplay.h>
+Run `sh tests/run.sh` with a C++17 compiler to check register output and SPI transactions without a board. See the [test guide](tests/README.md).
 
-// initialize with pin numbers for data, cs, and clock
-DigitLedDisplay ld = DigitLedDisplay(7, 6, 5);
+## Contributors
 
-void setup() {
-  ld.setBright(15); // range is 0-15
-  ld.setDigitLimit(8);
-}
+Thanks to [all contributors](https://github.com/ozhantr/DigitLedDisplay/graphs/contributors), including [Hermann-SW](https://github.com/ozhantr/DigitLedDisplay/pull/10) for proposing signed output, [MacGoever](https://github.com/ozhantr/DigitLedDisplay/pull/18) for decimal rendering and [ericfont](https://github.com/ozhantr/DigitLedDisplay/pull/13) for hardware SPI.
 
-long i = 12345678;
+## License
 
-void loop() {
-  ld.printDigit(i++);
-  delay(10);
-}
-```
-
-For additional features see [Digit7SegmentDemo.ino](examples/Digit7SegmentDemo/Digit7SegmentDemo.ino)
+[GNU Lesser General Public License, version 2.1 or later](LICENSE).
