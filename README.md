@@ -8,10 +8,13 @@ Drive a single MAX7219 or MAX7221 seven-segment display from Arduino. Show a cou
 
 ## Installation
 
-This guide follows `master`. The latest Git tag and the version in Arduino Library Manager can differ. The 1.1.x versions predate signed output, `printFloat()` and the hardware SPI constructor.
+1. Open **Library Manager** in the Arduino IDE.
+2. Search for **DigitLedDisplay** by Ozhan Duran.
+3. Select **Install**. Choose **1.2.0 or later** for signed numbers, decimal output and hardware SPI.
 
-- **For all features below**, download the [master ZIP](https://github.com/ozhantr/DigitLedDisplay/archive/refs/heads/master.zip). In Arduino IDE, choose **Sketch → Include Library → Add .ZIP Library…** and select the archive.
-- **For the indexed version**, search for **DigitLedDisplay** in Library Manager and select **Install**.
+If Library Manager only lists older versions, download the [master ZIP](https://github.com/ozhantr/DigitLedDisplay/archive/refs/heads/master.zip) and select **Sketch → Include Library → Add .ZIP Library…**.
+
+See the [official Arduino installation guide](https://support.arduino.cc/hc/en-us/articles/5145457742236-Install-libraries-in-the-Arduino-IDE).
 
 ## Quick start
 
