@@ -1,3 +1,4 @@
+#include <climits>
 #include "DigitLedDisplay.h"
 #include <iostream>
 #include <set>
@@ -155,6 +156,35 @@ static void testOffset() {
     expect({8, 0x7e});
 }
 
+static void testSignedAndBounds() {
+    auto display = setupDisplay("signed integers");
+    configure(display, 8);
+    display.printDigit(-125);
+    expect({4, 0x01, 3, 0x30, 2, 0x6d, 1, 0x5b});
+    display.printDigit(-1, 6);
+    expect({8, 0x01, 7, 0x30});
+    display.printDigit(-1234567L);
+    expect({8, 0x01, 7, 0x30, 6, 0x6d, 5, 0x79, 4, 0x33, 3, 0x5b, 2, 0x5f, 1, 0x70});
+
+    scenario = "overflow leaves the entire display unchanged";
+    for (long value : {100000000L, -12345678L, LONG_MIN, LONG_MAX}) {
+        display.printDigit(value);
+        expect({});
+    }
+    display.printDigit(-1, 7);
+    expect({});
+    display.printDigit(0, 255);
+    expect({});
+
+    configure(display, 4);
+    display.printDigit(-12, 1);
+    expect({4, 0x01, 3, 0x30, 2, 0x6d});
+    display.printDigit(-12, 2);
+    expect({});
+    display.printDigit(12345);
+    expect({});
+}
+
 static void testPower() {
     auto display = setupDisplay("power");
     display.off();
@@ -169,6 +199,7 @@ int main() {
     testDigitLimitsAndClear();
     testPrintDigit();
     testOffset();
+    testSignedAndBounds();
     testPower();
     std::cout << "Display tests passed\n";
 }

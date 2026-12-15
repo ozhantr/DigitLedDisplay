@@ -25,6 +25,11 @@ void loop() {
   delay(500);
   ld.clear();
 
+  // The minus sign occupies one digit.
+  ld.printDigit(-125, 2);
+  delay(500);
+  ld.clear();
+
   ld.printDigit(22222222);
   delay(500);
   ld.clear();
