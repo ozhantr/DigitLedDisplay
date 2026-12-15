@@ -9,6 +9,20 @@ Install
 Or you can copy DigitLedDisplay library to -> arduino\libraries\
 
 -------
+### Signed integers
+
+Call `setDigitLimit(8)` to configure an eight-digit display. The minus sign
+uses one digit. The optional offset counts from the right, starting at zero.
+
+```cpp
+digitLedDisplay.clear();
+digitLedDisplay.printDigit(-125, 2); // Leave the two rightmost digits blank
+```
+
+If the number, sign and offset do not fit, `printDigit()` leaves the display
+unchanged. It only updates the digits it uses, so call `clear()` before
+replacing a longer value with a shorter one.
+
 *Start From Digit: Default Value Zero*\
 `digitLedDisplay.printDigit(1234);`\
 ![digidled0](https://cloud.githubusercontent.com/assets/3593584/26308379/a9b9fd84-3f01-11e7-924b-f0f810f4d22a.jpg)

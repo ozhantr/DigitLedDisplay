@@ -11,6 +11,7 @@ DigitLedDisplay::DigitLedDisplay(int dinPin, int csPin, int clkPin) {
 	DIN_PIN = dinPin;
 	CS_PIN = csPin;
 	CLK_PIN = clkPin;
+	_digitLimit = 8;
 	
 	pinMode(DIN_PIN, OUTPUT);
 	pinMode(CS_PIN, OUTPUT);
@@ -65,15 +66,28 @@ void DigitLedDisplay::write(volatile byte address, volatile byte data) {
 }
 
 void DigitLedDisplay::printDigit(long number, byte startDigit) {
-	String figure = String(number);
-	int figureLength = figure.length();
+	if (startDigit >= _digitLimit || startDigit >= 8) return;
 
-	int parseInt;
-	char str[2];
-	for(int i = 0; i < figure.length(); i++) {
-		str[0] = figure[i];
-		str[1] = '\0';
-		parseInt = (int) strtol(str, NULL, 10);
-		table(figureLength - i + startDigit, parseInt);
+	// Work in unsigned arithmetic so LONG_MIN is safe to negate.
+	const bool negative = number < 0;
+	unsigned long magnitude = static_cast<unsigned long>(number);
+	if (negative) magnitude = 0UL - magnitude;
+
+	// Check the complete value before writing any display registers.
+	byte digits[8];
+	byte count = 0;
+	do {
+		if (count == sizeof(digits)) return;
+		digits[count++] = magnitude % 10;
+		magnitude /= 10;
+	} while (magnitude);
+
+	const int leftmost = startDigit + count + (negative ? 1 : 0);
+	if (leftmost > _digitLimit || leftmost > 8) return;
+
+	if (negative) write(leftmost, 0x01); // Middle segment
+	while (count > 0) {
+		--count;
+		table(startDigit + count + 1, digits[count]);
 	}
 }
