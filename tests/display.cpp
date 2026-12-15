@@ -1,66 +1,174 @@
 #include "DigitLedDisplay.h"
-#include <cassert>
-#include <cstdio>
+#include <iostream>
+#include <set>
+#include <string>
 #include <vector>
 
-static std::vector<int> bytes;
-static bool selected = false;
-static int byteCount = 0;
+using Bytes = std::vector<int>;
 
-void pinMode(int, int mode) {
-    assert(mode == OUTPUT);
+struct Pins {
+    int data, select, clock;
+};
+
+static Pins pins;
+static std::set<int> outputs;
+static Bytes bytes;
+static int level;
+static int count;
+static std::string scenario;
+
+[[noreturn]] static void fail(const std::string& reason) {
+    std::cerr << "FAILED: " << scenario << ": " << reason << '\n';
+    std::exit(1);
 }
 
-void digitalWrite(int pin, int level) {
-    assert(pin == 6);
-    if (level == LOW) {
-        assert(!selected);
-        byteCount = 0;
-    } else if (selected) {
-        assert(byteCount == 2);
+static void check(const char* label, int expected, int actual) {
+    if (expected != actual)
+        fail(std::string(label) + " expected " + std::to_string(expected)
+             + ", got " + std::to_string(actual));
+}
+
+void pinMode(int pin, int mode) {
+    check("pin mode", OUTPUT, mode);
+    outputs.insert(pin);
+}
+
+void digitalWrite(int pin, int value) {
+    check("chip select pin", pins.select, pin);
+    if (value == LOW) {
+        check("chip select before transfer", HIGH, level);
+        count = 0;
+    } else {
+        check("chip select level", HIGH, value);
+        if (level == LOW)
+            check("bytes per transfer", 2, count);
     }
-    selected = level == LOW;
+    level = value;
 }
 
 void shiftOut(int dataPin, int clockPin, int order, byte value) {
-    assert(selected && dataPin == 7 && clockPin == 5 && order == MSBFIRST);
-    ++byteCount;
+    check("chip select during transfer", LOW, level);
+    check("data pin", pins.data, dataPin);
+    check("clock pin", pins.clock, clockPin);
+    check("bit order", MSBFIRST, order);
+    ++count;
     bytes.push_back(value);
 }
 
-static void expect(const std::vector<int>& expected) {
-    assert(!selected && bytes == expected);
+static void expect(const Bytes& expected) {
+    check("idle chip select", HIGH, level);
+    if (bytes != expected) {
+        std::cerr << "Expected bytes:";
+        for (int b : expected) std::cerr << ' ' << b;
+        std::cerr << "\nActual bytes:";
+        for (int b : bytes) std::cerr << ' ' << b;
+        std::cerr << '\n';
+        fail("unexpected register writes");
+    }
     bytes.clear();
 }
 
-int main() {
-    DigitLedDisplay display(7, 6, 5);
-    display.setDigitLimit(8);
-    expect({15, 0, 11, 7, 9, 0, 1, 0, 2, 0, 3, 0, 4, 0, 5, 0, 6, 0, 7, 0, 8, 0, 12, 1});
-
-    display.setBright(10);
-    expect({10, 10});
-    display.setBright(-1);
-    display.setBright(16);
+static DigitLedDisplay setupDisplay(const char* name, Pins wiring = {7, 6, 5}) {
+    scenario = name;
+    pins = wiring;
+    outputs.clear();
+    level = -1;
+    DigitLedDisplay display(pins.data, pins.select, pins.clock);
+    for (int pin : {pins.data, pins.select, pins.clock})
+        if (!outputs.count(pin))
+            fail("missing OUTPUT for pin " + std::to_string(pin));
+    check("output pin count", 3, outputs.size());
     expect({});
+    return display;
+}
 
-    display.printDigit(0);
-    expect({1, 0x7e});
-    display.printDigit(123, 2);
-    expect({5, 0x30, 4, 0x6d, 3, 0x79});
+static void testInitialization() {
+    auto display = setupDisplay("alternative wiring", {2, 4, 8});
+    display.write(3, 0x7e);
+    expect({3, 0x7e});
+}
+
+static void testBrightness() {
+    auto display = setupDisplay("brightness");
+    for (int value : {-1, 0, 1, 10, 14, 15, 16}) {
+        scenario = "brightness " + std::to_string(value);
+        display.setBright(value);
+        expect(value == -1 || value == 16 ? Bytes{} : Bytes{10, value});
+    }
+}
+
+static Bytes blankDigits(int limit) {
+    Bytes result;
+    for (int i = 1; i <= limit; ++i)
+        result.insert(result.end(), {i, 0});
+    return result;
+}
+
+static void configure(DigitLedDisplay& display, int limit) {
+    Bytes expected{15, 0, 11, limit - 1, 9, 0};
+    auto blank = blankDigits(limit);
+    expected.insert(expected.end(), blank.begin(), blank.end());
+    expected.insert(expected.end(), {12, 1});
+    display.setDigitLimit(limit);
+    expect(expected);
+}
+
+static void testDigitLimitsAndClear() {
+    auto display = setupDisplay("digit limits");
+    for (int limit = 1; limit <= 8; ++limit) {
+        scenario = "digit limit " + std::to_string(limit);
+        configure(display, limit);
+        display.clear();
+        expect(blankDigits(limit));
+    }
+}
+
+static void testPrintDigit() {
+    auto display = setupDisplay("digits");
+    configure(display, 8);
+    const int segments[] = {0x7e, 0x30, 0x6d, 0x79, 0x33, 0x5b, 0x5f, 0x70, 0x7f, 0x7b};
+    for (int digit = 0; digit < 10; ++digit) {
+        scenario = "digit " + std::to_string(digit);
+        display.printDigit(digit);
+        expect({1, segments[digit]});
+    }
+
+    scenario = "eight digits";
     display.printDigit(12345678);
     expect({8, 0x30, 7, 0x6d, 6, 0x79, 5, 0x33, 4, 0x5b, 3, 0x5f, 2, 0x70, 1, 0x7f});
+    scenario = "maximum eight-digit number";
+    display.printDigit(99999999L);
+    expect({8, 0x7b, 7, 0x7b, 6, 0x7b, 5, 0x7b, 4, 0x7b, 3, 0x7b, 2, 0x7b, 1, 0x7b});
+    scenario = "repeated writes";
+    for (int i = 0; i < 2; ++i) {
+        display.printDigit(90);
+        expect({2, 0x7b, 1, 0x7e});
+    }
+}
 
+static void testOffset() {
+    auto display = setupDisplay("offset");
+    configure(display, 8);
+    display.printDigit(123, 2);
+    expect({5, 0x30, 4, 0x6d, 3, 0x79});
+    display.printDigit(0, 7);
+    expect({8, 0x7e});
+}
+
+static void testPower() {
+    auto display = setupDisplay("power");
     display.off();
     expect({12, 0});
     display.on();
     expect({12, 1});
-    display.clear();
-    expect({1, 0, 2, 0, 3, 0, 4, 0, 5, 0, 6, 0, 7, 0, 8, 0});
+}
 
-    display.setDigitLimit(4);
-    expect({15, 0, 11, 3, 9, 0, 1, 0, 2, 0, 3, 0, 4, 0, 12, 1});
-    display.printDigit(90);
-    expect({2, 0x7b, 1, 0x7e});
-    std::puts("Display tests passed");
+int main() {
+    testInitialization();
+    testBrightness();
+    testDigitLimitsAndClear();
+    testPrintDigit();
+    testOffset();
+    testPower();
+    std::cout << "Display tests passed\n";
 }
