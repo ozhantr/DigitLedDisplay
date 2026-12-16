@@ -35,7 +35,9 @@ void DigitLedDisplay::setBright(int brightness) {
 }
 
 void DigitLedDisplay::setDigitLimit(int limit) {
+	if (limit < 1 || limit > 8) return;
 	_digitLimit = limit;
+	knownDigits = 0; // Reinitialize every active digit, including after a display reset.
 
 	write(DISPLAYTEST_ADDR, 0);
 	write(SCANLIMIT_ADDR, limit-1);
@@ -57,11 +59,11 @@ void DigitLedDisplay::off() {
 }
 
 void DigitLedDisplay::clear() {
-	beginWrite();
+	bool started = false;
 	for (int i = 1; i <= _digitLimit; i++) {
-		writeRegister(i, B00000000);
+		updateDigit(i, 0, started);
 	}
-	endWrite();
+	if (started) endWrite();
 }
 
 byte DigitLedDisplay::table(int val) {
@@ -97,6 +99,23 @@ void DigitLedDisplay::writeRegister(byte address, byte data) {
 		shiftOut(DIN_PIN, CLK_PIN, MSBFIRST, data);
 	}
 	digitalWrite(CS_PIN, HIGH);
+
+	// Only the low four address bits select a MAX7219/MAX7221 register.
+	const byte reg = address & 0x0f;
+	if (reg >= 1 && reg <= 8) {
+		lastSegments[reg - 1] = data;
+		knownDigits |= 1U << (reg - 1);
+	}
+}
+
+void DigitLedDisplay::updateDigit(byte address, byte data, bool& started) {
+	const byte index = address - 1;
+	if ((knownDigits & (1U << index)) && lastSegments[index] == data) return;
+	if (!started) {
+		beginWrite();
+		started = true;
+	}
+	writeRegister(address, data);
 }
 
 void DigitLedDisplay::endWrite() {
@@ -156,8 +175,8 @@ void DigitLedDisplay::printMagnitude(unsigned long magnitude, bool negative, byt
 	const int leftmost = startDigit + count + (negative ? 1 : 0);
 	if (_digitLimit > 8 || leftmost > _digitLimit) return;
 
-	beginWrite();
-	if (negative) writeRegister(digitAddress(leftmost), 0x01); // Middle segment
+	bool started = false;
+	if (negative) updateDigit(digitAddress(leftmost), 0x01, started); // Middle segment
 	const int figureLength = count;
 	const int dotpos = figureLength - places;
 	for (int i = 0; i < figureLength; ++i) {
@@ -165,7 +184,7 @@ void DigitLedDisplay::printMagnitude(unsigned long magnitude, bool negative, byt
 		if (i + 1 == dotpos && places > 0) {
 			tableValue |= 0x80;
 		}
-		writeRegister(digitAddress(figureLength - i + startDigit), tableValue);
+		updateDigit(digitAddress(figureLength - i + startDigit), tableValue, started);
 	}
-	endWrite();
+	if (started) endWrite();
 }
