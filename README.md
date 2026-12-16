@@ -121,6 +121,26 @@ Only the occupied digits change. Clear the display before replacing a longer rea
 
 See the [software demo](examples/Digit7SegmentDemo/Digit7SegmentDemo.ino) and the [hardware SPI demo](examples/HardwareSPI/HardwareSPI.ino).
 
+### Control individual dots
+
+Positions start at zero on the logical right, even with reversed wiring.
+With four active digits:
+
+```cpp
+display.printDigit(1234);
+display.setDot(2, true);    // 12.34
+display.printDigit(5678);   // 56.78
+display.setAllDots(true);   // 5.6.7.8.
+display.setAllDots(false);  // 5678
+```
+
+Manual dots persist through integer and hexadecimal updates and power switching
+with `off()` and `on()`. A successful `printFloat()` replaces the dots only in
+the positions it writes. Raw `write()` sends the exact byte without changing
+manual settings. Both `clear()` and a valid `setDigitLimit()` reset all dots.
+
+See [BlinkingDots](examples/BlinkingDots/BlinkingDots.ino) for non-blocking blinking with `millis()`.
+
 ### Show a hexadecimal value
 
 With eight digits configured, this example shows `AbCd  FF` on a blank display.
@@ -145,7 +165,7 @@ display.printDigit(12345679);
 
 No flush is needed. An unchanged value starts no SPI transaction. Calling
 `clear()` skips blank digits. Raw `write()` calls always send data and keep
-the cache in sync. The cache uses nine bytes per display.
+the cache in sync. The cache uses nine bytes per display, plus one byte for manual dot settings.
 
 Use one instance per module. If the module loses power or another writer
 changes its registers, call `setDigitLimit()` again to reinitialize and clear
@@ -163,7 +183,9 @@ the display, then redraw the reading.
 | `printDigit(number, startDigit = 0)` | Print a signed `long`. The minus sign occupies one digit. |
 | `printHex(number, startDigit = 0)` | Print a `uint32_t` as 1–8 hexadecimal digits without a prefix or leading zeros. If the value does not fit, the display stays unchanged. |
 | `printFloat(number, decimalPlaces = 2, startDigit = 0)` | Print a `float` with 0–7 decimal places, including trailing zeros. |
-| `clear()` | Blank all active digits. |
+| `setDot(position, enabled)` | Switch one dot immediately. Out-of-range positions are ignored. |
+| `setAllDots(enabled)` | Switch all active dots, including blank positions, in at most one SPI transaction. |
+| `clear()` | Blank all active digits and reset manual dots. |
 | `off()` | Enter shutdown mode without clearing the digits. |
 | `on()` | Resume display output. |
 | `write(address, data)` | Write one raw register byte. Digit addresses are 1–8. For example, `display.write(1, 0x01);` shows a minus sign at physical address 1. |
@@ -172,7 +194,7 @@ the display, then redraw the reading.
 
 ## Supported Boards
 
-[GitHub Actions](.github/workflows/display.yml) compiles both example sketches for these targets. Compilation checks do not verify physical wiring or display timing.
+[GitHub Actions](.github/workflows/display.yml) compiles the example sketches for these targets. Compilation checks do not verify physical wiring or display timing.
 
 | Board | Arduino CLI target |
 | --- | --- |
@@ -188,6 +210,8 @@ Run `sh tests/run.sh` with a C++17 compiler to check register output and SPI tra
 Maintained by [@ozhantr](https://github.com/ozhantr).
 
 Thanks to [all contributors](https://github.com/ozhantr/DigitLedDisplay/graphs/contributors), including [Hermann-SW](https://github.com/ozhantr/DigitLedDisplay/pull/10) for proposing signed output, [MacGoever](https://github.com/ozhantr/DigitLedDisplay/pull/18) for decimal rendering and [ericfont](https://github.com/ozhantr/DigitLedDisplay/pull/13) for hardware SPI and [proposing hexadecimal output](https://github.com/ozhantr/DigitLedDisplay/issues/12).
+
+Thanks to [nvb13](https://github.com/ozhantr/DigitLedDisplay/issues/7) for suggesting per-digit dots.
 
 ## License
 
