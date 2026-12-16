@@ -83,7 +83,7 @@ flowchart LR
 | CS / LOAD (example) | D10 | D10 |
 | CLK (SCK) | D13 | D52 |
 
-Call display methods from `setup()` or later. The first hardware write initializes SPI. Each call to `clear()`, `printDigit()` or `printFloat()` that writes digits uses one SPI transaction (10 MHz requested, mode 0, MSB first). Each digit still has its own LOAD/CS pulse. A raw `write()` uses its own transaction. The actual clock depends on the board.
+Call display methods from `setup()` or later. The first hardware write initializes SPI. Each call to `clear()`, `printDigit()`, `printHex()` or `printFloat()` that writes digits uses one SPI transaction (10 MHz requested, mode 0, MSB first). Each digit still has its own LOAD/CS pulse. A raw `write()` uses its own transaction. The actual clock depends on the board.
 
 ## Examples
 
@@ -121,6 +121,17 @@ Only the occupied digits change. Clear the display before replacing a longer rea
 
 See the [software demo](examples/Digit7SegmentDemo/Digit7SegmentDemo.ino) and the [hardware SPI demo](examples/HardwareSPI/HardwareSPI.ino).
 
+### Show a hexadecimal value
+
+With eight digits configured, this example shows `AbCd  FF` on a blank display.
+The offset counts from the logical right, starting at zero.
+
+```cpp
+display.clear();
+display.printHex(0xABCD, 4);
+display.printHex(255); // FF
+```
+
 ### Updating a counter
 
 Both output modes remember the last segment pattern sent to each physical digit.
@@ -147,9 +158,10 @@ the display, then redraw the reading.
 | `DigitLedDisplay(dinPin, csPin, clkPin)` | Use software output on the given pins. |
 | `DigitLedDisplay(csPin)` | Use the default hardware SPI bus. |
 | `setDigitLimit(limit)` | Configure 1–8 active digits, clear them and turn on the display. Call this first. |
-| `setReverse(enabled)` | Reverse digit order for `printDigit()` and `printFloat()`. Defaults to `false`. Raw `write()` addresses stay unchanged. |
+| `setReverse(enabled)` | Reverse digit order for `printDigit()`, `printHex()` and `printFloat()`. Defaults to `false`. Raw `write()` addresses stay unchanged. |
 | `setBright(brightness)` | Set intensity from 0 to 15. Other values are ignored. |
 | `printDigit(number, startDigit = 0)` | Print a signed `long`. The minus sign occupies one digit. |
+| `printHex(number, startDigit = 0)` | Print a `uint32_t` as 1–8 hexadecimal digits without a prefix or leading zeros. If the value does not fit, the display stays unchanged. |
 | `printFloat(number, decimalPlaces = 2, startDigit = 0)` | Print a `float` with 0–7 decimal places, including trailing zeros. |
 | `clear()` | Blank all active digits. |
 | `off()` | Enter shutdown mode without clearing the digits. |
@@ -175,7 +187,7 @@ Run `sh tests/run.sh` with a C++17 compiler to check register output and SPI tra
 
 Maintained by [@ozhantr](https://github.com/ozhantr).
 
-Thanks to [all contributors](https://github.com/ozhantr/DigitLedDisplay/graphs/contributors), including [Hermann-SW](https://github.com/ozhantr/DigitLedDisplay/pull/10) for proposing signed output, [MacGoever](https://github.com/ozhantr/DigitLedDisplay/pull/18) for decimal rendering and [ericfont](https://github.com/ozhantr/DigitLedDisplay/pull/13) for hardware SPI.
+Thanks to [all contributors](https://github.com/ozhantr/DigitLedDisplay/graphs/contributors), including [Hermann-SW](https://github.com/ozhantr/DigitLedDisplay/pull/10) for proposing signed output, [MacGoever](https://github.com/ozhantr/DigitLedDisplay/pull/18) for decimal rendering and [ericfont](https://github.com/ozhantr/DigitLedDisplay/pull/13) for hardware SPI and [proposing hexadecimal output](https://github.com/ozhantr/DigitLedDisplay/issues/12).
 
 ## License
 

@@ -14,7 +14,8 @@
 #endif
 
 const static byte charTable [] PROGMEM = {
-    B01111110,B00110000,B01101101,B01111001,B00110011,B01011011,B01011111,B01110000,B01111111,B01111011
+    B01111110,B00110000,B01101101,B01111001,B00110011,B01011011,B01011111,B01110000,B01111111,B01111011,
+    0x77, 0x1f, 0x4e, 0x3d, 0x4f, 0x47 // A, b, C, d, E, F
 };
 
 class DigitLedDisplay
@@ -43,6 +44,7 @@ class DigitLedDisplay
 		void setDigitLimit(int limit);
 		void setReverse(bool enabled);
 		void printDigit(long number, byte startDigit = 0);
+		void printHex(uint32_t number, byte startDigit = 0);
 		void printFloat(float number, byte decimalPlaces = 2, byte startDigit = 0);
 		void write(byte address, byte data);
 		void clear();
