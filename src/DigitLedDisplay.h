@@ -26,6 +26,9 @@ class DigitLedDisplay
 		int _digitLimit;
 		bool hardwareSPI;
 		bool spiReady;
+		void beginWrite();
+		void writeRegister(byte address, byte data);
+		void endWrite();
 		bool reverseDigits = false;
 		byte digitAddress(byte position) const;
 		byte table(int val);
