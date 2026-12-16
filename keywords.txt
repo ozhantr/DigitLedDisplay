@@ -15,6 +15,7 @@ DigitLedDisplay	KEYWORD1
 clear	KEYWORD2
 setBright	KEYWORD2
 setDigitLimit	KEYWORD2
+setReverse	KEYWORD2
 on	KEYWORD2
 off	KEYWORD2
 printDigit	KEYWORD2

@@ -26,6 +26,8 @@ class DigitLedDisplay
 		int _digitLimit;
 		bool hardwareSPI;
 		bool spiReady;
+		bool reverseDigits = false;
+		byte digitAddress(byte position) const;
 		byte table(int val);
 		void printMagnitude(unsigned long magnitude, bool negative, byte places, byte startDigit);
 	public:
@@ -33,6 +35,7 @@ class DigitLedDisplay
 		explicit DigitLedDisplay(int csPin);
 		void setBright(int brightness);
 		void setDigitLimit(int limit);
+		void setReverse(bool enabled);
 		void printDigit(long number, byte startDigit = 0);
 		void printFloat(float number, byte decimalPlaces = 2, byte startDigit = 0);
 		void write(byte address, byte data);

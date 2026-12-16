@@ -260,6 +260,31 @@ void SPIClass::endTransaction() {
     transaction = false;
 }
 
+static void checkReverse(DigitLedDisplay& display) {
+    display.setReverse(true);
+    expect({});
+    display.printDigit(12345678);
+    expect({1, 0x30, 2, 0x6d, 3, 0x79, 4, 0x33, 5, 0x5b, 6, 0x5f, 7, 0x70, 8, 0x7f});
+    display.printFloat(-12.5f, 1, 2);
+    expect({3, 1, 4, 0x30, 5, 0xed, 6, 0x5b});
+    display.printDigit(-1, 7);
+    expect({});
+    display.write(1, 0x01);
+    expect({1, 0x01});
+    display.setBright(5);
+    expect({10, 5});
+    for (int limit = 1; limit <= 8; ++limit) {
+        configure(display, limit);
+        display.printDigit(0);
+        expect({limit, 0x7e});
+        display.printDigit(1, limit - 1);
+        expect({1, 0x30});
+    }
+    display.setReverse(false);
+    display.printDigit(-1);
+    expect({2, 1, 1, 0x30});
+}
+
 static void testHardwareSPI() {
     scenario = "hardware SPI";
     pins = {-1, 10, -1};
@@ -272,6 +297,7 @@ static void testHardwareSPI() {
     check("only CS configured", 1, outputs.size());
     display.printFloat(-12.5f, 1);
     expect({4, 1, 3, 0x30, 2, 0xed, 1, 0x5b});
+    checkReverse(display);
     display.write(0x81, 0xa5);
     expect({0x81, 0xa5});
     check("SPI initialized once", 1, begins);
@@ -295,6 +321,9 @@ int main() {
     testSignedAndBounds();
     testFloat();
     testPower();
+    auto display = setupDisplay("reversed software output");
+    configure(display, 8);
+    checkReverse(display);
     testHardwareSPI();
     std::cout << "Display tests passed\n";
 }
