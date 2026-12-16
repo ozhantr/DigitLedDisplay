@@ -58,7 +58,39 @@ void DigitLedDisplay::off() {
 	write(SHUTDOWN_ADDR, 0x00);
 }
 
+void DigitLedDisplay::changeDot(byte position, bool enabled, bool& started) {
+	const byte bit = 1U << position;
+	if (enabled) dotMask |= bit;
+	else dotMask &= ~bit;
+
+	const byte address = digitAddress(position + 1);
+	const byte segments = lastSegments[address - 1] & 0x7f;
+	updateDigit(address, segments | (enabled ? 0x80 : 0), started);
+}
+
+void DigitLedDisplay::setDot(byte position, bool enabled) {
+	if (position >= _digitLimit) return;
+	bool started = false;
+	changeDot(position, enabled, started);
+	if (started) endWrite();
+}
+
+void DigitLedDisplay::setAllDots(bool enabled) {
+	bool started = false;
+	for (byte i = 0; i < _digitLimit; ++i) changeDot(i, enabled, started);
+	if (started) endWrite();
+}
+
+// Render a one-based logical digit. Floats own the dots in their field.
+void DigitLedDisplay::renderDigit(byte position, byte data, bool automatic, bool& started) {
+	const byte bit = 1U << (position - 1);
+	if (automatic) dotMask &= ~bit;
+	else if (dotMask & bit) data |= 0x80;
+	updateDigit(digitAddress(position), data, started);
+}
+
 void DigitLedDisplay::clear() {
+	dotMask = 0;
 	bool started = false;
 	for (int i = 1; i <= _digitLimit; i++) {
 		updateDigit(i, 0, started);
@@ -138,7 +170,7 @@ void DigitLedDisplay::printDigit(long number, byte startDigit) {
 	unsigned long magnitude = static_cast<unsigned long>(number);
 	if (negative) magnitude = 0UL - magnitude;
 
-	printMagnitude(magnitude, negative, 0, startDigit);
+	printMagnitude(magnitude, negative, 0, startDigit, false);
 }
 
 void DigitLedDisplay::printHex(uint32_t number, byte startDigit) {
@@ -149,7 +181,7 @@ void DigitLedDisplay::printHex(uint32_t number, byte startDigit) {
 	bool started = false;
 	for (byte i = count; i > 0; --i) {
 		const byte digit = (number >> (4 * (i - 1))) & 0x0f;
-		updateDigit(digitAddress(startDigit + i), table(digit), started);
+		renderDigit(startDigit + i, table(digit), false, started);
 	}
 	if (started) endWrite();
 }
@@ -172,10 +204,10 @@ void DigitLedDisplay::printFloat(float number, byte decimalPlaces, byte startDig
 
 	if (scaled > 99999999UL) return;
 	printMagnitude(static_cast<unsigned long>(scaled), number < 0 && scaled != 0,
-	               decimalPlaces, startDigit);
+	               decimalPlaces, startDigit, true);
 }
 
-void DigitLedDisplay::printMagnitude(unsigned long magnitude, bool negative, byte places, byte startDigit) {
+void DigitLedDisplay::printMagnitude(unsigned long magnitude, bool negative, byte places, byte startDigit, bool automatic) {
 	// Check the complete value before writing any display registers.
 	byte digits[8];
 	byte count = 0;
@@ -189,7 +221,7 @@ void DigitLedDisplay::printMagnitude(unsigned long magnitude, bool negative, byt
 	if (_digitLimit > 8 || leftmost > _digitLimit) return;
 
 	bool started = false;
-	if (negative) updateDigit(digitAddress(leftmost), 0x01, started); // Middle segment
+	if (negative) renderDigit(leftmost, 0x01, automatic, started); // Middle segment
 	const int figureLength = count;
 	const int dotpos = figureLength - places;
 	for (int i = 0; i < figureLength; ++i) {
@@ -197,7 +229,7 @@ void DigitLedDisplay::printMagnitude(unsigned long magnitude, bool negative, byt
 		if (i + 1 == dotpos && places > 0) {
 			tableValue |= 0x80;
 		}
-		updateDigit(digitAddress(figureLength - i + startDigit), tableValue, started);
+		renderDigit(figureLength - i + startDigit, tableValue, automatic, started);
 	}
 	if (started) endWrite();
 }
