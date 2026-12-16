@@ -83,7 +83,7 @@ flowchart LR
 | CS / LOAD (example) | D10 | D10 |
 | CLK (SCK) | D13 | D52 |
 
-Call display methods from `setup()` or later. The first hardware write initializes SPI. Each register write requests a 10 MHz, mode 0, MSB-first transaction. The actual clock depends on the board.
+Call display methods from `setup()` or later. The first hardware write initializes SPI. Each call to `clear()`, `printDigit()` or `printFloat()` that writes digits uses one SPI transaction (10 MHz requested, mode 0, MSB first). Each digit still has its own LOAD/CS pulse. A raw `write()` uses its own transaction. The actual clock depends on the board.
 
 ## Examples
 

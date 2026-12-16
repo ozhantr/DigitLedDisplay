@@ -20,6 +20,8 @@ static int level;
 static int count;
 static bool transaction;
 static int begins;
+static int transactions;
+static int latches;
 SPIClass SPI;
 static std::string scenario;
 
@@ -46,8 +48,10 @@ void digitalWrite(int pin, int value) {
         count = 0;
     } else {
         check("chip select level", HIGH, value);
-        if (level == LOW)
+        if (level == LOW) {
             check("bytes per transfer", 2, count);
+            if (transaction) ++latches;
+        }
     }
     level = value;
 }
@@ -243,6 +247,7 @@ void SPIClass::beginTransaction(SPISettings settings) {
     check("bit order", MSBFIRST, settings.order);
     check("mode", SPI_MODE0, settings.mode);
     check("CS before transaction", HIGH, level);
+    ++transactions;
     transaction = true;
 }
 
@@ -295,11 +300,28 @@ static void testHardwareSPI() {
     check("deferred pin setup", 0, outputs.size());
     configure(display, 8);
     check("only CS configured", 1, outputs.size());
+    transactions = latches = 0;
+    display.clear();
+    expect(blankDigits(8));
+    check("clear transactions", 1, transactions);
+    check("clear latches", 8, latches);
+    display.printDigit(12345678);
+    expect({8, 0x30, 7, 0x6d, 6, 0x79, 5, 0x33, 4, 0x5b, 3, 0x5f, 2, 0x70, 1, 0x7f});
+    check("integer transactions", 2, transactions);
+    check("integer latches", 16, latches);
+    display.printDigit(100000000L);
+    expect({});
+    check("overflow starts no transaction", 2, transactions);
     display.printFloat(-12.5f, 1);
     expect({4, 1, 3, 0x30, 2, 0xed, 1, 0x5b});
+    check("decimal transactions", 3, transactions);
+    check("decimal latches", 20, latches);
     checkReverse(display);
+    transactions = latches = 0;
     display.write(0x81, 0xa5);
     expect({0x81, 0xa5});
+    check("raw transactions", 1, transactions);
+    check("raw latches", 1, latches);
     check("SPI initialized once", 1, begins);
     check("transaction ended", false, transaction);
 }

@@ -57,9 +57,11 @@ void DigitLedDisplay::off() {
 }
 
 void DigitLedDisplay::clear() {
-  for (int i = 1; i <=_digitLimit; i++) {
-	write(i, B00000000);
-  }
+	beginWrite();
+	for (int i = 1; i <= _digitLimit; i++) {
+		writeRegister(i, B00000000);
+	}
+	endWrite();
 }
 
 byte DigitLedDisplay::table(int val) {
@@ -69,25 +71,36 @@ byte DigitLedDisplay::table(int val) {
 }
 
 void DigitLedDisplay::write(volatile byte address, volatile byte data) {
-	if (hardwareSPI) {
-		if (!spiReady) {
-			pinMode(CS_PIN, OUTPUT);
-			digitalWrite(CS_PIN, HIGH);
-			SPI.begin();
-			spiReady = true;
-		}
-		SPI.beginTransaction(SPISettings(10000000, MSBFIRST, SPI_MODE0));
-		digitalWrite(CS_PIN, LOW);
-		SPI.transfer16((static_cast<uint16_t>(address) << 8) | data);
-		digitalWrite(CS_PIN, HIGH);
-		SPI.endTransaction();
-		return;
-	}
+	beginWrite();
+	writeRegister(address, data);
+	endWrite();
+}
 
+void DigitLedDisplay::beginWrite() {
+	if (!hardwareSPI) return;
+	if (!spiReady) {
+		pinMode(CS_PIN, OUTPUT);
+		digitalWrite(CS_PIN, HIGH);
+		SPI.begin();
+		spiReady = true;
+	}
+	SPI.beginTransaction(SPISettings(10000000, MSBFIRST, SPI_MODE0));
+}
+
+void DigitLedDisplay::writeRegister(byte address, byte data) {
+	// Each register needs its own LOAD/CS edge, even in a shared transaction.
 	digitalWrite(CS_PIN, LOW);
-	shiftOut(DIN_PIN, CLK_PIN, MSBFIRST, address);
-	shiftOut(DIN_PIN, CLK_PIN, MSBFIRST, data);
+	if (hardwareSPI) {
+		SPI.transfer16((static_cast<uint16_t>(address) << 8) | data);
+	} else {
+		shiftOut(DIN_PIN, CLK_PIN, MSBFIRST, address);
+		shiftOut(DIN_PIN, CLK_PIN, MSBFIRST, data);
+	}
 	digitalWrite(CS_PIN, HIGH);
+}
+
+void DigitLedDisplay::endWrite() {
+	if (hardwareSPI) SPI.endTransaction();
 }
 
 void DigitLedDisplay::setReverse(bool enabled) {
@@ -143,7 +156,8 @@ void DigitLedDisplay::printMagnitude(unsigned long magnitude, bool negative, byt
 	const int leftmost = startDigit + count + (negative ? 1 : 0);
 	if (_digitLimit > 8 || leftmost > _digitLimit) return;
 
-	if (negative) write(digitAddress(leftmost), 0x01); // Middle segment
+	beginWrite();
+	if (negative) writeRegister(digitAddress(leftmost), 0x01); // Middle segment
 	const int figureLength = count;
 	const int dotpos = figureLength - places;
 	for (int i = 0; i < figureLength; ++i) {
@@ -151,6 +165,7 @@ void DigitLedDisplay::printMagnitude(unsigned long magnitude, bool negative, byt
 		if (i + 1 == dotpos && places > 0) {
 			tableValue |= 0x80;
 		}
-		write(digitAddress(figureLength - i + startDigit), tableValue);
+		writeRegister(digitAddress(figureLength - i + startDigit), tableValue);
 	}
+	endWrite();
 }
