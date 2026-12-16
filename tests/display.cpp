@@ -266,6 +266,30 @@ void SPIClass::endTransaction() {
 }
 
 static void checkChangedDigits(DigitLedDisplay& display, bool spi) {
+    scenario = "hexadecimal output";
+    configure(display, 8);
+    transactions = latches = 0;
+    display.printHex(0x10ABCDEFUL);
+    expect({8, 0x30, 7, 0x7e, 6, 0x77, 5, 0x1f, 4, 0x4e, 3, 0x3d, 2, 0x4f, 1, 0x47});
+    display.printHex(0x10ABCDEFUL);
+    expect({});
+    display.printHex(0x10ABCDE0UL);
+    expect({1, 0x7e});
+    display.printHex(0x10ABCDEFUL, 1);
+    expect({});
+    check("hex transactions", spi ? 2 : 0, transactions);
+    check("hex latches", spi ? 9 : 0, latches);
+    configure(display, 4);
+    display.printHex(0);
+    expect({1, 0x7e});
+    display.printHex(0xAB, 3);
+    display.printHex(1, 255);
+    expect({});
+    display.setReverse(true);
+    display.printHex(0xFF, 1);
+    expect({2, 0x47, 3, 0x47});
+    display.setReverse(false);
+
     scenario = "only changed physical digits";
     configure(display, 8);
     transactions = latches = 0;
