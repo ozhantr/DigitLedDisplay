@@ -141,6 +141,19 @@ void DigitLedDisplay::printDigit(long number, byte startDigit) {
 	printMagnitude(magnitude, negative, 0, startDigit);
 }
 
+void DigitLedDisplay::printHex(uint32_t number, byte startDigit) {
+	byte count = 1;
+	for (uint32_t remaining = number >> 4; remaining; remaining >>= 4) ++count;
+	if (_digitLimit > 8 || startDigit + count > _digitLimit) return;
+
+	bool started = false;
+	for (byte i = count; i > 0; --i) {
+		const byte digit = (number >> (4 * (i - 1))) & 0x0f;
+		updateDigit(digitAddress(startDigit + i), table(digit), started);
+	}
+	if (started) endWrite();
+}
+
 void DigitLedDisplay::printFloat(float number, byte decimalPlaces, byte startDigit) {
 	if (decimalPlaces > 7 || startDigit >= 8 || startDigit >= _digitLimit) return;
 	if (!(number > -100000000.0f && number < 100000000.0f)) return; // Also rejects NaN.
