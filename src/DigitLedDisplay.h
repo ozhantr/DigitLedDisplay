@@ -26,6 +26,9 @@ class DigitLedDisplay
 		int _digitLimit;
 		bool hardwareSPI;
 		bool spiReady;
+		byte lastSegments[8] = {};
+		byte knownDigits = 0;
+		void updateDigit(byte address, byte data, bool& started);
 		void beginWrite();
 		void writeRegister(byte address, byte data);
 		void endWrite();

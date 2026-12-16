@@ -121,6 +121,25 @@ Only the occupied digits change. Clear the display before replacing a longer rea
 
 See the [software demo](examples/Digit7SegmentDemo/Digit7SegmentDemo.ino) and the [hardware SPI demo](examples/HardwareSPI/HardwareSPI.ino).
 
+### Updating a counter
+
+Both output modes remember the last segment pattern sent to each physical digit.
+After setup, these calls send eight digits, then one, then none.
+
+```cpp
+display.printDigit(12345678);
+display.printDigit(12345679);
+display.printDigit(12345679);
+```
+
+No flush is needed. An unchanged value starts no SPI transaction. Calling
+`clear()` skips blank digits. Raw `write()` calls always send data and keep
+the cache in sync. The cache uses nine bytes per display.
+
+Use one instance per module. If the module loses power or another writer
+changes its registers, call `setDigitLimit()` again to reinitialize and clear
+the display, then redraw the reading.
+
 ## API Reference
 
 | Constructor or method | Behavior |

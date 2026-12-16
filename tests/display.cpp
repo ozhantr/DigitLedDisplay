@@ -130,7 +130,7 @@ static void testDigitLimitsAndClear() {
         scenario = "digit limit " + std::to_string(limit);
         configure(display, limit);
         display.clear();
-        expect(blankDigits(limit));
+        expect({});
     }
 }
 
@@ -151,10 +151,10 @@ static void testPrintDigit() {
     display.printDigit(99999999L);
     expect({8, 0x7b, 7, 0x7b, 6, 0x7b, 5, 0x7b, 4, 0x7b, 3, 0x7b, 2, 0x7b, 1, 0x7b});
     scenario = "repeated writes";
-    for (int i = 0; i < 2; ++i) {
-        display.printDigit(90);
-        expect({2, 0x7b, 1, 0x7e});
-    }
+    display.printDigit(90);
+    expect({1, 0x7e});
+    display.printDigit(90);
+    expect({});
 }
 
 static void testOffset() {
@@ -174,7 +174,7 @@ static void testSignedAndBounds() {
     display.printDigit(-1, 6);
     expect({8, 0x01, 7, 0x30});
     display.printDigit(-1234567L);
-    expect({8, 0x01, 7, 0x30, 6, 0x6d, 5, 0x79, 4, 0x33, 3, 0x5b, 2, 0x5f, 1, 0x70});
+    expect({6, 0x6d, 5, 0x79, 4, 0x33, 3, 0x5b, 2, 0x5f, 1, 0x70});
 
     scenario = "overflow leaves the entire display unchanged";
     for (long value : {100000000L, -12345678L, LONG_MIN, LONG_MAX}) {
@@ -201,17 +201,17 @@ static void testFloat() {
     display.printFloat(-12.5f);
     expect({5, 1, 4, 0x30, 3, 0xed, 2, 0x5b, 1, 0x7e});
     display.printFloat(0.125f, 3, 1);
-    expect({5, 0xfe, 4, 0x30, 3, 0x6d, 2, 0x5b});
+    expect({5, 0xfe, 3, 0x6d});
     display.printFloat(0, 7);
-    expect({8, 0xfe, 7, 126, 6, 126, 5, 126, 4, 126, 3, 126, 2, 126, 1, 126});
+    expect({8, 0xfe, 7, 126, 6, 126, 5, 126, 4, 126, 3, 126, 2, 126});
 
     scenario = "rounding and carry";
     display.printFloat(9.999f);
-    expect({4, 0x30, 3, 0xfe, 2, 0x7e, 1, 0x7e});
+    expect({4, 0x30, 3, 0xfe});
     display.printFloat(-1.25f, 1);
     expect({3, 1, 2, 0xb0, 1, 0x79});
-    display.printFloat(2.5f, 0);
-    expect({1, 0x79});
+    display.printFloat(3.5f, 0);
+    expect({1, 0x33});
     display.printFloat(-0.001f);
     expect({3, 0xfe, 2, 126, 1, 126});
     display.printFloat(655555.32f);
@@ -265,7 +265,53 @@ void SPIClass::endTransaction() {
     transaction = false;
 }
 
+static void checkChangedDigits(DigitLedDisplay& display, bool spi) {
+    scenario = "only changed physical digits";
+    configure(display, 8);
+    transactions = latches = 0;
+    display.printDigit(12345678);
+    expect({8, 0x30, 7, 0x6d, 6, 0x79, 5, 0x33, 4, 0x5b, 3, 0x5f, 2, 0x70, 1, 0x7f});
+    display.printDigit(12345679);
+    expect({1, 0x7b});
+    display.printDigit(12345679);
+    expect({});
+    check("no transaction for identical output", spi ? 2 : 0, transactions);
+    check("eight plus one digit", spi ? 9 : 0, latches);
+    display.write(1, 0x7b);
+    expect({1, 0x7b});
+    display.write(1, 0);
+    expect({1, 0});
+    display.printDigit(12345679);
+    expect({1, 0x7b});
+    display.printDigit(12345680);
+    expect({2, 0x7f, 1, 0x7e});
+    display.clear();
+    expect(blankDigits(8));
+    display.clear();
+    expect({});
+    display.printDigit(125);
+    expect({3, 0x30, 2, 0x6d, 1, 0x5b});
+    display.printFloat(-12.5f, 1);
+    expect({4, 1, 2, 0xed});
+    display.printFloat(-12.5f, 1);
+    expect({});
+    display.setReverse(true);
+    display.printDigit(5);
+    expect({8, 0x5b});
+    display.printDigit(5, 7);
+    expect({});
+    display.clear();
+    expect({1, 0, 2, 0, 3, 0, 4, 0, 8, 0});
+    display.setReverse(false);
+    display.printDigit(5);
+    expect({1, 0x5b});
+    configure(display, 8);
+    display.printDigit(5);
+    expect({1, 0x5b});
+}
+
 static void checkReverse(DigitLedDisplay& display) {
+    scenario = "reversed digit order";
     display.setReverse(true);
     expect({});
     display.printDigit(12345678);
@@ -287,7 +333,7 @@ static void checkReverse(DigitLedDisplay& display) {
     }
     display.setReverse(false);
     display.printDigit(-1);
-    expect({2, 1, 1, 0x30});
+    expect({2, 1});
 }
 
 static void testHardwareSPI() {
@@ -300,6 +346,8 @@ static void testHardwareSPI() {
     check("deferred pin setup", 0, outputs.size());
     configure(display, 8);
     check("only CS configured", 1, outputs.size());
+    display.printDigit(12345678);
+    expect({8, 0x30, 7, 0x6d, 6, 0x79, 5, 0x33, 4, 0x5b, 3, 0x5f, 2, 0x70, 1, 0x7f});
     transactions = latches = 0;
     display.clear();
     expect(blankDigits(8));
@@ -316,12 +364,16 @@ static void testHardwareSPI() {
     expect({4, 1, 3, 0x30, 2, 0xed, 1, 0x5b});
     check("decimal transactions", 3, transactions);
     check("decimal latches", 20, latches);
+    checkChangedDigits(display, true);
+    configure(display, 8);
     checkReverse(display);
     transactions = latches = 0;
     display.write(0x81, 0xa5);
     expect({0x81, 0xa5});
     check("raw transactions", 1, transactions);
     check("raw latches", 1, latches);
+    display.printDigit(1);
+    expect({1, 0x30});
     check("SPI initialized once", 1, begins);
     check("transaction ended", false, transaction);
 }
@@ -344,6 +396,8 @@ int main() {
     testFloat();
     testPower();
     auto display = setupDisplay("reversed software output");
+    configure(display, 8);
+    checkChangedDigits(display, false);
     configure(display, 8);
     checkReverse(display);
     testHardwareSPI();
