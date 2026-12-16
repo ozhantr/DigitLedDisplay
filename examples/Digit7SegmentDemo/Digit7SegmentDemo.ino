@@ -15,6 +15,8 @@ void setup() {
 
   /* Set the digit count */
   ld.setDigitLimit(8);
+  // Uncomment if the module shows 87654321 instead of 12345678.
+  // ld.setReverse(true);
 
 }
 

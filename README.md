@@ -95,6 +95,18 @@ Call display methods from `setup()` or later. The first hardware write initializ
 | --- | --- |
 | ![1234 on the right four digits](https://cloud.githubusercontent.com/assets/3593584/26308379/a9b9fd84-3f01-11e7-924b-f0f810f4d22a.jpg) | ![1234 on the left four digits](https://cloud.githubusercontent.com/assets/3593584/26308387/b0f90c7a-3f01-11e7-93a0-2834827b2145.jpg) |
 
+### Reversed digit wiring
+
+If printing `12345678` shows `87654321`, enable reversed order in `setup()` before printing.
+
+```cpp
+display.setDigitLimit(8);
+display.setReverse(true);
+display.printDigit(12345678);
+```
+
+This mirrors the active digit positions for both constructors. Offsets still count from the logical right. Changing the setting does not redraw the display. Clear and reprint when switching at runtime.
+
 ### Show two readings
 
 Place these lines in `setup()` after configuring eight digits. Each reading occupies four digits. The decimal point shares a digit.
@@ -116,13 +128,14 @@ See the [software demo](examples/Digit7SegmentDemo/Digit7SegmentDemo.ino) and th
 | `DigitLedDisplay(dinPin, csPin, clkPin)` | Use software output on the given pins. |
 | `DigitLedDisplay(csPin)` | Use the default hardware SPI bus. |
 | `setDigitLimit(limit)` | Configure 1–8 active digits, clear them and turn on the display. Call this first. |
+| `setReverse(enabled)` | Reverse digit order for `printDigit()` and `printFloat()`. Defaults to `false`. Raw `write()` addresses stay unchanged. |
 | `setBright(brightness)` | Set intensity from 0 to 15. Other values are ignored. |
 | `printDigit(number, startDigit = 0)` | Print a signed `long`. The minus sign occupies one digit. |
 | `printFloat(number, decimalPlaces = 2, startDigit = 0)` | Print a `float` with 0–7 decimal places, including trailing zeros. |
 | `clear()` | Blank all active digits. |
 | `off()` | Enter shutdown mode without clearing the digits. |
 | `on()` | Resume display output. |
-| `write(address, data)` | Write one raw register byte. Digit addresses are 1–8. For example, `display.write(1, 0x01);` shows a minus sign on the rightmost digit. |
+| `write(address, data)` | Write one raw register byte. Digit addresses are 1–8. For example, `display.write(1, 0x01);` shows a minus sign at physical address 1. |
 
 **Precision.** Decimal output rounds the stored float, with ties away from zero. Values below one include a leading zero. Non-finite values and precision above seven leave the display unchanged. A float has about seven significant decimal digits. Use `printDigit()` for exact eight-digit integers.
 

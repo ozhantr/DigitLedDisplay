@@ -90,6 +90,14 @@ void DigitLedDisplay::write(volatile byte address, volatile byte data) {
 	digitalWrite(CS_PIN, HIGH);
 }
 
+void DigitLedDisplay::setReverse(bool enabled) {
+	reverseDigits = enabled;
+}
+
+byte DigitLedDisplay::digitAddress(byte position) const {
+	return reverseDigits ? _digitLimit + 1 - position : position;
+}
+
 void DigitLedDisplay::printDigit(long number, byte startDigit) {
 	if (startDigit >= _digitLimit || startDigit >= 8) return;
 
@@ -133,9 +141,9 @@ void DigitLedDisplay::printMagnitude(unsigned long magnitude, bool negative, byt
 	} while (magnitude || count <= places);
 
 	const int leftmost = startDigit + count + (negative ? 1 : 0);
-	if (leftmost > _digitLimit || leftmost > 8) return;
+	if (_digitLimit > 8 || leftmost > _digitLimit) return;
 
-	if (negative) write(leftmost, 0x01); // Middle segment
+	if (negative) write(digitAddress(leftmost), 0x01); // Middle segment
 	const int figureLength = count;
 	const int dotpos = figureLength - places;
 	for (int i = 0; i < figureLength; ++i) {
@@ -143,6 +151,6 @@ void DigitLedDisplay::printMagnitude(unsigned long magnitude, bool negative, byt
 		if (i + 1 == dotpos && places > 0) {
 			tableValue |= 0x80;
 		}
-		write(figureLength - i + startDigit, tableValue);
+		write(digitAddress(figureLength - i + startDigit), tableValue);
 	}
 }
