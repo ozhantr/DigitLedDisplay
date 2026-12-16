@@ -68,6 +68,7 @@ jobs:
         run: |
           arduino-cli compile --fqbn "${{ matrix.fqbn }}" --library "$PWD" examples/Digit7SegmentDemo
           arduino-cli compile --fqbn "${{ matrix.fqbn }}" --library "$PWD" examples/HardwareSPI
+          arduino-cli compile --fqbn "${{ matrix.fqbn }}" --library "$PWD" examples/BlinkingDots
 
   release:
     name: Publish Arduino release

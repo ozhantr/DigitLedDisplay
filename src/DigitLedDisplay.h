@@ -29,6 +29,9 @@ class DigitLedDisplay
 		bool spiReady;
 		byte lastSegments[8] = {};
 		byte knownDigits = 0;
+		byte dotMask = 0;
+		void changeDot(byte position, bool enabled, bool& started);
+		void renderDigit(byte position, byte data, bool automatic, bool& started);
 		void updateDigit(byte address, byte data, bool& started);
 		void beginWrite();
 		void writeRegister(byte address, byte data);
@@ -36,13 +39,15 @@ class DigitLedDisplay
 		bool reverseDigits = false;
 		byte digitAddress(byte position) const;
 		byte table(int val);
-		void printMagnitude(unsigned long magnitude, bool negative, byte places, byte startDigit);
+		void printMagnitude(unsigned long magnitude, bool negative, byte places, byte startDigit, bool automatic);
 	public:
 		DigitLedDisplay(int dinPin, int csPin, int clkPin);
 		explicit DigitLedDisplay(int csPin);
 		void setBright(int brightness);
 		void setDigitLimit(int limit);
 		void setReverse(bool enabled);
+		void setDot(byte position, bool enabled);
+		void setAllDots(bool enabled);
 		void printDigit(long number, byte startDigit = 0);
 		void printHex(uint32_t number, byte startDigit = 0);
 		void printFloat(float number, byte decimalPlaces = 2, byte startDigit = 0);

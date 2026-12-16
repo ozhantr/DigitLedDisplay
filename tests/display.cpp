@@ -265,6 +265,71 @@ void SPIClass::endTransaction() {
     transaction = false;
 }
 
+static void checkDots(DigitLedDisplay& display, bool spi) {
+    scenario = "manual dots";
+    configure(display, 4);
+    display.printDigit(1234);
+    expect({4, 0x30, 3, 0x6d, 2, 0x79, 1, 0x33});
+    transactions = latches = 0;
+    display.setDot(2, true);
+    expect({3, 0xed});
+    display.setDot(2, true);
+    display.setDot(4, true);
+    display.setDot(255, true);
+    display.printDigit(1234);
+    expect({});
+    display.setAllDots(true);
+    expect({1, 0xb3, 2, 0xf9, 4, 0xb0});
+    display.setAllDots(true);
+    expect({});
+    check("dot transactions", spi ? 2 : 0, transactions);
+    check("dot latches", spi ? 4 : 0, latches);
+    display.printHex(0xAB);
+    expect({2, 0xf7, 1, 0x9f});
+    display.printFloat(1.2f, 1);
+    expect({2, 0xb0, 1, 0x6d});
+    display.printDigit(1234);
+    expect({2, 0x79, 1, 0x33});
+    display.setAllDots(false);
+    expect({3, 0x6d, 4, 0x30});
+    display.setReverse(true);
+    display.setDot(0, true);
+    expect({4, 0xb0});
+    display.printDigit(5);
+    expect({4, 0xdb});
+    display.setDot(0, false);
+    expect({4, 0x5b});
+    display.setAllDots(true);
+    expect({4, 0xdb, 3, 0xed, 2, 0xf9, 1, 0xb3});
+    display.clear();
+    expect(blankDigits(4));
+    display.printDigit(5);
+    expect({4, 0x5b});
+    display.setReverse(false);
+
+    configure(display, 4);
+    display.setDot(0, true);
+    expect({1, 0x80});
+    display.off();
+    display.on();
+    expect({12, 0, 12, 1});
+    display.write(1, 0x01);
+    expect({1, 0x01});
+    display.printFloat(1234.5f, 1);
+    expect({});
+    display.printDigit(1);
+    expect({1, 0xb0});
+    display.printFloat(1, 0);
+    expect({1, 0x30});
+    display.printDigit(2);
+    expect({1, 0x6d});
+    display.setDot(0, true);
+    expect({1, 0xed});
+    configure(display, 4);
+    display.printDigit(1);
+    expect({1, 0x30});
+}
+
 static void checkChangedDigits(DigitLedDisplay& display, bool spi) {
     scenario = "hexadecimal output";
     configure(display, 8);
@@ -388,6 +453,7 @@ static void testHardwareSPI() {
     expect({4, 1, 3, 0x30, 2, 0xed, 1, 0x5b});
     check("decimal transactions", 3, transactions);
     check("decimal latches", 20, latches);
+    checkDots(display, true);
     checkChangedDigits(display, true);
     configure(display, 8);
     checkReverse(display);
@@ -421,6 +487,7 @@ int main() {
     testPower();
     auto display = setupDisplay("reversed software output");
     configure(display, 8);
+    checkDots(display, false);
     checkChangedDigits(display, false);
     configure(display, 8);
     checkReverse(display);
