@@ -12,6 +12,8 @@ Drive a single MAX7219 or MAX7221 seven-segment display from Arduino. Show a cou
 2. Search for **DigitLedDisplay**.
 3. Select **Install**. Choose **1.2.0 or later** for signed numbers, decimal output and hardware SPI.
 
+For all examples in this README, install **1.5.0 or later**. Reversed wiring (`setReverse`) requires 1.3.0, hexadecimal output (`printHex`) requires 1.4.0, and manual dots (`setDot` and `setAllDots`) require 1.5.0.
+
 If Library Manager only lists older versions, download the [master ZIP](https://github.com/ozhantr/DigitLedDisplay/archive/refs/heads/master.zip) and select **Sketch → Include Library → Add .ZIP Library…**.
 
 See the [official Arduino installation guide](https://support.arduino.cc/hc/en-us/articles/5145457742236-Install-libraries-in-the-Arduino-IDE).
